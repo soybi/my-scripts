@@ -97,6 +97,13 @@ elif command -v dconf >/dev/null 2>&1; then
     dconf write /org/gnome/desktop/interface/color-scheme "'$COLOR_SCHEME'" 2>/dev/null || true
     dconf write /org/gnome/desktop/interface/gtk-theme "'$TARGET_GTK'" 2>/dev/null || true
 fi
+
+# Refresh xfce4-power-manager cleanly after xfsettingsd applies the new icon theme
+if pgrep -f "[x]fce4-power-manager" >/dev/null 2>&1; then
+    xfce4-power-manager --quit
+    sleep 0.5
+    nohup xfce4-power-manager >/dev/null 2>&1 &
+fi
 EOF
 
 chmod +x "$SCRIPT_PATH"
