@@ -378,8 +378,9 @@ run_checks() {
                 [ -z "$MODEL" ] && MODEL=$(echo "$SMART_OUT" | awk -F": +" "/Device Model|Model Number|Product/ {print \$2; exit}" | xargs)
                 STATUS=$(echo "$SMART_OUT" | grep -E "SMART overall-health|SMART Health Status" | awk -F': ' '{print $2}' | xargs)
                 TEMP=$(echo "$SMART_OUT" | awk '/Temperature:/ {print $2"°C"; exit} /Temperature_Celsius/ {print $10"°C"; exit}')
-                WEAR=$(echo "$SMART_OUT" | awk '/Percentage Used:/ {gsub(/%/,"",$3); print 100-$3"% life left"; exit} /Wear_Leveling_Count|Media_Wearout_Indicator/ {print $4+0"% life left"; exit}')
+                WEAR=$(echo "$SMART_OUT" | awk '/Percentage Used:/ {gsub(/%/,"",$3); print 100-$3"% life left"; exit} /Wear_Leveling_Count|Media_Wearout_Indicator/ {print $4+0"% life left"; exit} /SSD_Life_Left/ {print $10+0"% life left"; exit}')
                 HOURS=$(echo "$SMART_OUT" | awk '/Power On Hours:/ {gsub(/,/, "", $4); print $4"h"; exit} /Power_On_Hours/ {print $10"h"; exit}')
+                TBW=$(echo "$SMART_OUT" | awk '/Lifetime_Writes_GiB/ {printf "%.2f TB", ($10 * 1073741824) / 1000000000000; exit} /Total_LBAs_Written/ {printf "%.2f TB", ($10 * 512) / 1000000000000; exit}')
 
                 if [[ "$STATUS" == "PASSED" || "$STATUS" == "OK" ]]; then
                     STATUS_COLOR="${GREEN}${STATUS}${RESET}"
@@ -391,6 +392,7 @@ run_checks() {
                 [ -n "$TEMP" ]  && DETAILS+="Temp: $TEMP"
                 [ -n "$WEAR" ]  && DETAILS+="${DETAILS:+ | }Health: $WEAR"
                 [ -n "$HOURS" ] && DETAILS+="${DETAILS:+ | }Power-On: $HOURS"
+                [ -n "$TBW" ]   && DETAILS+="${DETAILS:+ | }TBW: $TBW"
 
                 printf '  %s%s:%s %s %s\n' "$BOLD" "$dev" "$RESET" "$STATUS_COLOR" "${DETAILS:+($DETAILS)}"
             else
